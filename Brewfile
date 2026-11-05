@@ -88,9 +88,9 @@ cask "1password"
 cask "1password-cli"
 cask "bitwarden" if laptop
 cask "dropbox"
-cask "karabiner-elements" if laptop
+cask "karabiner-elements"
 cask "obsidian"
-cask "rectangle" if laptop
+cask "rectangle"
 cask "monitorcontrol" if laptop
 
 
