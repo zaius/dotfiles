@@ -662,15 +662,20 @@ if [ "$role" = worker ]; then
 
   # Launch agents, OrbStack, Dropbox and Tailscale all run in the login
   # session, so after a reboot nothing comes back until someone logs in.
-  # FileVault rules out logging in automatically. sysadminctl -autologin can
-  # hang after reading the password, so flip it in System Settings instead.
-  # Without the password in /etc/kcpassword, the Mac stops at the login window
-  # even with autoLoginUser set.
+  # FileVault rules out logging in automatically. Without the password in
+  # /etc/kcpassword, the Mac stops at the login window even with autoLoginUser set.
+  auto_login_on() {
+    [ "$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null)" = "$USER" ] &&
+      sudo test -f /etc/kcpassword
+  }
   if fdesetup isactive >/dev/null; then
     log "FileVault is on: after a reboot, log in at the Mac itself to bring the worker back"
-  else
-    until [ "$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null)" = "$USER" ] &&
-      sudo test -f /etc/kcpassword; do
+  elif ! auto_login_on; then
+    log "Turning on automatic login"
+    # Hand sysadminctl the password from the sudo prompt: asked for its own
+    # with -password -, it hangs after reading it.
+    sudo sysadminctl -autologin set -userName "$USER" -password "$(cat "$sudo_dir/pw")" </dev/null || true
+    until auto_login_on; do
       open "x-apple.systempreferences:com.apple.Users-Groups-Settings.extension"
       log "Set Users & Groups > Automatically log in as: $(id -F)"
       read -r -p " -- Press enter to re-check..."
