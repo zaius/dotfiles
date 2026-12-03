@@ -12,7 +12,6 @@ tap "hashicorp/tap"
 # --- CLI tools ---
 brew "bash"
 brew "bash-completion@2"
-brew "carapace" # flag completions with descriptions
 brew "delta" # nicer git diffs
 brew "duckdb"
 brew "fzf"

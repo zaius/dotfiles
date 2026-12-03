@@ -168,23 +168,6 @@ if [ -r "/opt/homebrew/etc/profile.d/bash_completion.sh" ]; then
   . /opt/homebrew/etc/profile.d/bash_completion.sh
 fi
 
-# Carapace completes flags, with descriptions, for ~1000 commands (grep, find, git…).
-# It replaces bash-completion's own completions, which only scrape `--help` or skip
-# descriptions, but not the ones a tool ships itself (brew, gh, gcloud, uv…):
-# bash-completion registers those at load time, so snapshot them and put them back.
-# Run it in a function: functions don't inherit the DEBUG trap above, which would
-# otherwise fork `history` for each of the ~100 replayed `complete` lines.
-_load_carapace() {
-  local before
-  before=$(complete -p | grep -v _comp_complete_longopt)
-  source <(carapace _carapace bash)
-  eval "$before"
-}
-if [[ $PS1 ]] && command -v carapace > /dev/null; then
-  _load_carapace
-fi
-unset -f _load_carapace
-
 # Lightweight ssh host completion from ~/.ssh/config, registered eagerly.
 # Must come BEFORE fzf's completion.bash is sourced (further down): fzf snapshots
 # ssh's existing completion at load time and uses it as the plain-<Tab> fallback
