@@ -137,6 +137,10 @@ if ! grep -qx "home = $nvim_python_bin" "$nvim_venv/pyvenv.cfg" 2>/dev/null; the
 fi
 uv pip install --python "$nvim_venv/bin/python" pynvim black
 
+# Claude Code's typescript-lsp plugin runs typescript-language-server, which
+# drives the typescript package installed beside it when a project has none.
+# TypeScript 7 ships no tsserver, so pin 6. Homebrew's formula pairs the server with 7.
+npm install -g typescript-language-server typescript@6
 
 # --- Chromium: strip Gatekeeper quarantine (unsigned build, otherwise "damaged") ---
 if [ -d "/Applications/Chromium.app" ] &&

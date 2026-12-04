@@ -44,6 +44,9 @@ cask "orbstack"
 brew "go"
 brew "rust"
 brew "uv"
+brew "pyright" # pyright-langserver for Claude Code's pyright-lsp plugin
+brew "gopls" # for Claude Code's gopls-lsp plugin
+brew "rust-analyzer" # for Claude Code's rust-analyzer-lsp plugin
 brew "hashicorp/tap/terraform", trusted: true
 brew "honcho" # Procfile runner
 brew "libpostal" # C library behind the postal python bindings in prettydata
