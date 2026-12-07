@@ -1,0 +1,39 @@
+#!/bin/bash
+#
+# Run a command with the Cloudflare API token from 1Password, or call the
+# Cloudflare API with it. The token stays in this process: never on disk, never
+# in the shell that ran cf.
+#
+#   cf wrangler deploy                      run anything with CLOUDFLARE_API_TOKEN set
+#   cf api /zones                           GET https://api.cloudflare.com/client/v4/zones
+#   cf api /zones/<id>/dns_records | jq
+#   cf api /zones/<id>/dns_records -X POST --json '{"type":"A","name":"x","content":"1.2.3.4"}'
+#
+# Everything after the path in `cf api` goes to curl as is.
+#
+# The token is the "API Token - wrangler write" field of the david@kel.so
+# "Cloudflare" item in the Private vault. The reference uses IDs because the
+# david@prettydata.co item has the same title. Set CF_TOKEN_REF to read a
+# different op:// reference.
+set -euo pipefail
+
+ref="${CF_TOKEN_REF:-op://Private/2p6flznfdfgddkhiak63huxy6m/upv3lvvh3dqds7b45bhx6yxgra}"
+
+if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ] || { [ "$1" = api ] && [ $# -lt 2 ]; }; then
+  sed -n '7,12p' "$0" | sed 's/^# //; s/^#$//'
+  exit 64
+fi
+
+# Assign first so set -e catches a failed read.
+token="$(op read "$ref")"
+
+if [ "$1" = api ]; then
+  path="$2"
+  shift 2
+  # Pass the header from a file descriptor so the token stays out of ps output.
+  exec curl -sS --fail-with-body \
+    -H @<(printf 'Authorization: Bearer %s\n' "$token") \
+    "https://api.cloudflare.com/client/v4/${path#/}" "$@"
+fi
+
+CLOUDFLARE_API_TOKEN="$token" exec "$@"
