@@ -638,7 +638,7 @@ fi
 
 # --- Worker: stay awake and reachable, and come back after a reboot ---
 if [ "$role" = worker ]; then
-  log "Worker: no sleep, Remote Login, Screen Sharing, manual macOS updates"
+  log "Worker: no sleep, Remote Login, Remote Management, manual macOS updates"
   # The display still sleeps. disablesleep keeps a laptop running with its lid shut.
   sudo pmset -a sleep 0 disksleep 0 womp 1
   sudo pmset -a disablesleep 1
@@ -649,20 +649,27 @@ if [ "$role" = worker ]; then
   # An automatic macOS update restarts the Mac whenever it lands.
   sudo defaults write /Library/Preferences/com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false
 
-  # launchd listens on 22 once Remote Login is on, and on 5900 for Screen Sharing.
+  # launchd listens on 22 once Remote Login is on.
   listening() { nc -z localhost "$1" >/dev/null 2>&1; }
   if ! listening 22; then
     sudo systemsetup -setremotelogin on >/dev/null 2>&1 || true
   fi
-  if ! listening 5900; then
-    sudo launchctl enable system/com.apple.screensharing
-    sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist 2>/dev/null || true
-  fi
-  until listening 22 && listening 5900; do
+  # Remote Management takes over Screen Sharing. kickstart -activate can't grant
+  # it screen recording or control: only System Settings or MDM can.
+  remote_management_on() {
+    [ "$(cat "/Library/Application Support/Apple/Remote Desktop/RemoteManagement.launchd" 2>/dev/null)" = enabled ]
+  }
+  until listening 22 && remote_management_on; do
     open "x-apple.systempreferences:com.apple.Sharing-Settings.extension"
-    log "Turn on Remote Login and Screen Sharing in General > Sharing"
+    log "Turn on Remote Login and Remote Management in General > Sharing"
     read -r -p " -- Press enter to re-check..."
   done
+  # Settings can turn Remote Management on with no user allowed in, which fails
+  # every login after the password check passes.
+  if ! dscl . -read "/Users/$USER" naprivs >/dev/null 2>&1; then
+    sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
+      -configure -access -on -users "$USER" -privs -all -restart -agent
+  fi
 
   # Launch agents, OrbStack, Dropbox and Tailscale all run in the login
   # session, so after a reboot nothing comes back until someone logs in.
