@@ -8,6 +8,7 @@ laptop = !File.exist?(role_file) || File.read(role_file).strip != "worker"
 
 # --- Taps ---
 tap "hashicorp/tap"
+tap "nextdns/tap"
 
 # --- CLI tools ---
 brew "bash"
@@ -95,6 +96,7 @@ cask "monitorcontrol" if laptop
 
 # --- Networking ---
 cask "tailscale-app"
+brew "nextdns/tap/nextdns", trusted: true # system-wide DoH, installed as a daemon in mac.sh
 
 # --- Media / drawing / editing ---
 cask "monodraw" if laptop

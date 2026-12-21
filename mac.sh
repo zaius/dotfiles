@@ -303,22 +303,40 @@ if [ -x "$karabiner_cli" ] && ! karabiner_ready; then
   done
 fi
 
-# --- Firefox: enterprise policies (DoH via NextDNS, force-install extensions) ---
+# --- NextDNS: DNS-over-HTTPS for every app, not just the browser ---
+# The daemon answers on localhost:53, and auto-activate points every network
+# service's DNS at it. Tailscale's split DNS still answers the tailnet names
+# (.kestrel, ts.net) before it. On a re-run, push the flags into the config and
+# restart only when that changed something.
+nextdns_args=(-profile 4bf19c -auto-activate -report-client-info -cache-size 10MB -max-ttl 5s)
+if [ -f /Library/LaunchDaemons/nextdns.plist ]; then
+  nextdns_conf="$(cat /etc/nextdns.conf)"
+  sudo nextdns config set "${nextdns_args[@]}"
+  if [ "$(cat /etc/nextdns.conf)" != "$nextdns_conf" ]; then
+    log "Restarting NextDNS with the new config"
+    sudo nextdns restart
+  fi
+else
+  log "Installing the NextDNS daemon"
+  sudo nextdns install "${nextdns_args[@]}"
+fi
+
+# --- Firefox: enterprise policies (system DNS, force-install extensions) ---
 # Plist lives outside the .app bundle so Firefox auto-updates can't wipe it.
 # JSON -> plutil -> defaults import is cleaner than `defaults write -dict` for nested policies.
 if [ -d "/Applications/Firefox.app" ]; then
   log "Writing Firefox enterprise policies"
   ff_json="$(mktemp -t firefox_policies).json"
   ff_plist="${ff_json%.json}.plist"
+  # DoH off sends Firefox's lookups through the system resolver, which is
+  # NextDNS. Locking it overrides a choice left in the profile, such as Default
+  # Protection, which can turn DoH back on with Firefox's own provider.
   cat > "$ff_json" <<'EOF'
 {
   "EnterprisePoliciesEnabled": true,
   "DNSOverHTTPS": {
-    "Enabled": true,
-    "ProviderURL": "https://dns.nextdns.io/4bf19c",
-    "Fallback": false,
-    "ExcludedDomains": ["rota.kestrel", "dagster.kestrel", "saq.pretty", "dagster.pretty", "rota.pretty"],
-    "Locked": false
+    "Enabled": false,
+    "Locked": true
   },
   "AutofillAddressEnabled": false,
   "AutofillCreditCardEnabled": false,
@@ -408,6 +426,9 @@ if [ -d "/Applications/Firefox.app" ]; then
 }
 EOF
   plutil -convert xml1 "$ff_json" -o "$ff_plist"
+  # defaults import merges into the domain, so clear it first or a policy
+  # dropped from the JSON stays in force.
+  sudo defaults delete /Library/Preferences/org.mozilla.firefox 2>/dev/null || true
   sudo defaults import /Library/Preferences/org.mozilla.firefox "$ff_plist"
   rm -f "$ff_json" "$ff_plist"
 fi
