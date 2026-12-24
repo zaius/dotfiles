@@ -15,7 +15,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "claude-opus-5-6",
   "hooks": {
     "PostToolUse": [
       {
@@ -129,38 +129,16 @@
   },
   "alwaysThinkingEnabled": true,
   "effortLevel": "xhigh",
+  "autoCompactWindow": 1000000,
   "modelSettings": {
     "claude-opus-5-5": {
-      "effortLevel": "xhigh",
-      "autoCompactWindow": 1000000
+      "effortLevel": "xhigh"
     },
     "claude-fable-5-2": {
-      "effortLevel": "xhigh",
-      "autoCompactWindow": 1000000
+      "effortLevel": "xhigh"
     },
-    "claude-sonnet-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-haiku-5-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5-1": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-sonnet-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-fable-5": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-8": {
-      "autoCompactWindow": 1000000
-    },
-    "claude-opus-4-7": {
-      "autoCompactWindow": 1000000
+    "claude-opus-5-6": {
+      "effortLevel": "xhigh"
     }
   },
   "tui": "fullscreen",
@@ -179,7 +157,7 @@
   "autoMode": {
     "allow": [
       "$defaults",
-      "Running `just prod-db` or `just staging-db` (psql against the PrettyData production and staging app databases) is authorized, including inside compound commands."
+      "Running `just prod-db`, `just staging-db` or `just prod-lake` is authorized in both the PrettyData and Kestrel projects, including inside compound commands. In PrettyData they run psql against its production and staging app databases. In Kestrel (~/code/kestrel and its worktrees) `just prod-db` runs psql against Kestrel's production database (read-only role by default), and `just prod-lake` reads Kestrel's production lake through DuckDB."
     ]
   },
   "voiceEnabled": true
