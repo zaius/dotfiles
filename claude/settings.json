@@ -13,6 +13,7 @@
       "Bash(just prod-db *)",
       "Bash(just staging-db *)"
     ],
+    "deny": ["Bash(git *--no-verify*)"],
     "defaultMode": "auto"
   },
   "model": "claude-opus-5-6",

@@ -8,6 +8,8 @@
   bullet per discrete change.
 - Don't restate the subject, don't add `Summary:` / `Changes made:` headings, and don't
   describe what the diff already shows. Bullets explain *why*, not *what*.
+- In kestrel, only push to `origin/main` with `git push origin main`, after merging into
+  local `main`. Other branches can go to origin as themselves. Ask before every push.
 
 # Comments
 
