@@ -739,20 +739,6 @@ EOF
   fi
 fi
 
-# --- PrettyData's *.pretty names ---
-# PrettyData shares its bastion into the Kestrel tailnet, and the bastion
-# answers these names on its tailnet address. PrettyData's split DNS stays
-# behind in its own tailnet, so point the macOS resolver for the domain at it.
-pretty_dns="$(/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json 2>/dev/null |
-  jq -r 'first(.Peer[]? | select(.DNSName == "bastion.catla-torino.ts.net.") | .TailscaleIPs[]? | select(test("^[0-9.]+$")))' 2>/dev/null || true)"
-if [ -z "$pretty_dns" ]; then
-  log "PrettyData's bastion isn't on this tailnet. Once it's shared, re-run this to resolve *.pretty"
-elif [ "$(cat /etc/resolver/pretty 2>/dev/null)" != "nameserver $pretty_dns" ]; then
-  log "Pointing *.pretty lookups at PrettyData's bastion ($pretty_dns)"
-  sudo mkdir -p /etc/resolver
-  echo "nameserver $pretty_dns" | sudo tee /etc/resolver/pretty >/dev/null
-fi
-
 ts_status="$(/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json --peers=false 2>/dev/null || true)"
 # Tailscale signs a Mac out every 180 days unless its key expiry is off,
 # which would cut the worker off the tailnet.
