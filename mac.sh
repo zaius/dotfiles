@@ -739,14 +739,16 @@ EOF
   fi
 fi
 
-ts_status="$(/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json --peers=false 2>/dev/null || true)"
+# --- tailmix: the Kestrel and PrettyData tailnets at once (logic lives in bin/tailmix-setup) ---
+"$here/bin/tailmix-setup"
+
 # Tailscale signs a Mac out every 180 days unless its key expiry is off,
-# which would cut the worker off the tailnet.
-if [ "$role" = worker ] && jq -e .Self.KeyExpiry <<<"$ts_status" >/dev/null 2>&1; then
-  log "Turn off key expiry for this Mac at https://login.tailscale.com/admin/machines"
+# which would cut the worker off that tailnet.
+if [ "$role" = worker ]; then
+  for profile in kestrel prettydata; do
+    if tailmix ts -p "$profile" status --json --peers=false 2>/dev/null | jq -e .Self.KeyExpiry >/dev/null 2>&1; then
+      log "Turn off key expiry for this Mac in the $profile tailnet's admin console"
+    fi
+  done
 fi
-# Stopped means signed in with the VPN off; the CLI prints nothing while the app isn't running.
-case "$(jq -r .BackendState <<<"$ts_status" 2>/dev/null)" in
-  Running | Stopped) log "Done." ;;
-  *) log "Done. Manual follow-ups: sign into Tailscale." ;;
-esac
+log "Done."

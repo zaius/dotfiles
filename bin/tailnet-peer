@@ -1,9 +1,12 @@
 #!/bin/bash
 # Usage: tailnet-peer <magicdns-name>
-# Exits 0 when Tailscale is up and that machine is online on this tailnet,
-# whether it belongs here or another tailnet shares it in, e.g.
+# Exits 0 when tailmix has that machine online on one of its tailnets, e.g.
 # `tailnet-peer celery-vm-staging.catla-torino.ts.net`. ssh's `Match exec` uses
-# this to fall back to a public IP when the tailnet can't reach a host.
-/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json 2>/dev/null |
-  jq -e --arg name "$1." \
-    '.BackendState == "Running" and any(.Peer[]?; .DNSName == $name and .Online)' >/dev/null
+# this to fall back to a public IP when no tailnet can reach a host.
+tailmix=/usr/local/bin/tailmix
+for profile in $("$tailmix" profiles list --json 2>/dev/null | jq -r '.. | objects | .name? // empty'); do
+  "$tailmix" ts -p "$profile" status --json 2>/dev/null |
+    jq -e --arg name "$1." \
+      '.BackendState == "Running" and any(.Peer[]?; .DNSName == $name and .Online)' >/dev/null && exit 0
+done
+exit 1

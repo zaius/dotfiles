@@ -46,28 +46,17 @@ Host homebridge.local
   UserKnownHostsFile=/dev/null
   StrictHostKeyChecking no
 
-# PrettyData shares one machine into the Kestrel tailnet: its bastion, which
-# answers on the tailnet alone. Only full MagicDNS names resolve across the
-# share. pd-db is the bastion holding the database tunnel below.
-Host bastion bastion.catla-torino.ts.net pd-db
+# tailmix puts this Mac on the Kestrel and PrettyData tailnets at once. Short
+# names search Kestrel alone, so PrettyData's machines get their full names here.
+Host bastion bastion.catla-torino.ts.net
   HostName bastion.catla-torino.ts.net
   HostKeyAlias bastion
   User pd_azure_user
   IdentityFile ~/Dropbox/Keys/ssh/azure_ed25519
   IdentitiesOnly yes
 
-# Azure Postgres admits only PrettyData's own hosts, and a shared machine
-# leaves behind the subnet routes the bastion advertises. `ssh pd-db` holds a
-# tunnel through it instead: staging on localhost:55432, production on
-# localhost:55433.
-Host pd-db
-  SessionType none
-  ExitOnForwardFailure yes
-  LocalForward 55432 postgres-instance-staging.postgres.database.azure.com:5432
-  LocalForward 55433 postgres-instance-prod.postgres.database.azure.com:5432
-
 # The older VMs also take ssh on their public IPs. Go straight there whenever
-# this tailnet can't see the VM.
+# tailmix can't see the VM.
 Match originalhost celery-vm-staging !exec "~/.dotfiles/bin/tailnet-peer celery-vm-staging.catla-torino.ts.net"
   HostName 20.106.208.242
 Match originalhost celery-vm-prod !exec "~/.dotfiles/bin/tailnet-peer celery-vm-prod.catla-torino.ts.net"
@@ -90,11 +79,6 @@ Host scm-vm-staging
   HostName scm-vm-staging.catla-torino.ts.net
   HostKeyAlias scm-vm-staging
   User pd_azure_user
-
-# Any other PrettyData machine this tailnet can't see: hop through the bastion,
-# which sits on PrettyData's tailnet and resolves its names.
-Match host *.catla-torino.ts.net,!bastion.catla-torino.ts.net !exec "~/.dotfiles/bin/tailnet-peer %h"
-  ProxyJump bastion
 
 Host *.catla-torino.ts.net
   User pd_azure_user

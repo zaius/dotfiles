@@ -1,0 +1,62 @@
+#!/bin/bash
+# Usage: tailmix-setup
+# Puts this Mac on the Kestrel and PrettyData tailnets at once with tailmix,
+# which takes the Tailscale app's place here. Installs tailmix, logs each
+# profile in, then accepts each tailnet's routes and DNS suffix. Re-running
+# changes only what's missing. Asks for the sudo password when it needs it.
+set -euo pipefail
+
+# The installer links tailmix into /usr/local/bin, which the PATH of a command
+# run over ssh leaves out.
+PATH="/usr/local/bin:$PATH"
+
+log() { echo " -- $*"; }
+# mac.sh exports an askpass helper. Without one, sudo asks on the terminal.
+sudo() { command sudo ${SUDO_ASKPASS:+-A} "$@"; }
+tailmix_json() { tailmix "$@" list --json 2>/dev/null || echo null; }
+
+if ! command -v tailmix >/dev/null; then
+  log "Installing tailmix"
+  curl -fsSL https://tailmix.net/install.sh | sudo sh
+fi
+
+for profile in kestrel prettydata; do
+  if ! tailmix_json profiles | jq -e --arg p "$profile" 'any(.. | objects; .name? == $p)' >/dev/null; then
+    log "Adding the $profile profile"
+    sudo tailmix profiles add "$profile" >/dev/null
+  fi
+  # A profile gets its name in the tailnet when it first signs in.
+  if tailmix_json profiles | jq -e --arg p "$profile" \
+    'any(.. | objects; .name? == $p and (.selfDnsName // "") == "")' >/dev/null; then
+    log "Open the link below and sign in to the $profile tailnet"
+    sudo tailmix ts -p "$profile" login
+  fi
+done
+
+# tailmix can't install a route or DNS suffix the Tailscale app still holds.
+if [ "$(/Applications/Tailscale.app/Contents/MacOS/Tailscale status --json --peers=false 2>/dev/null | jq -r .BackendState)" = Running ]; then
+  log "The Tailscale app is still connected. Choose Disconnect in its menu, then run this again"
+  exit 1
+fi
+
+# tailmix accepts no subnet routes or split DNS until told to. PrettyData's
+# routes carry its Postgres servers, and each tailnet answers its own suffix.
+for profile in kestrel prettydata; do
+  if ! tailmix_json routes | jq -e --arg p "$profile" 'any(.acceptAllProfiles[]?; .profileName == $p)' >/dev/null; then
+    log "Accepting the $profile tailnet's routes"
+    sudo tailmix routes set -p "$profile" --accept-all=true >/dev/null
+  fi
+done
+for binding in kestrel:kestrel pretty:prettydata; do
+  domain="${binding%%:*}" profile="${binding##*:}"
+  if ! tailmix_json dns routes | jq -e --arg d "$domain" --arg p "$profile" \
+    'any(.bindings[]?; .domain == $d and .profileName == $p)' >/dev/null; then
+    log "Sending *.$domain lookups to the $profile tailnet"
+    sudo tailmix dns routes bind -p "$profile" --replace "$domain" >/dev/null
+  fi
+done
+# Short names search Kestrel alone, because both tailnets have a rota.
+if ! tailmix_json dns search | jq -e '.desired == ["hawk-larch.ts.net", "kestrel"]' >/dev/null; then
+  log "Setting the search domains"
+  sudo tailmix dns search set hawk-larch.ts.net kestrel >/dev/null
+fi
