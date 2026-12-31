@@ -297,11 +297,6 @@ alias fixkitty='kitty +kitten ssh'
 alias icat='kitty +kitten icat'
 
 
-# See: https://github.com/tailscale/tailscale/issues/11510
-if [[ -f "/Applications/Tailscale.app/Contents/MacOS/Tailscale" ]]; then
-  alias tailscale="/Applications/Tailscale.app/Contents/MacOS/Tailscale"
-fi
-
 # Added by OrbStack: command-line tools and integration
 # This won't be added again if you remove it.
 source ~/.orbstack/shell/init.bash 2>/dev/null || :

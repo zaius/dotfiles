@@ -15,3 +15,11 @@
 
 - Use active voice, never passive.
 - Explain what the code does, not the process we took to get there.
+
+# Tailnets
+
+- This Mac runs tailmix, which keeps it on the Kestrel and PrettyData tailnets at once.
+  Never start, connect or switch the Tailscale app or its CLI: it fights tailmix over
+  routes and DNS.
+- Check the tailnets with `tailmix status`. Reach machines by name, never by `100.x`
+  address.
